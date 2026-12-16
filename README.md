@@ -1,4 +1,4 @@
-# MNIST CNN from Scratch
+# MNIST CNN from Scratch神经网络
 
 用 PyTorch 实现一个手写数字分类器。项目从随机初始化开始训练卷积神经网络，输入一张 **28 × 28 的灰度图像**，输出其属于数字 **0 至 9** 的得分。一个 Python 脚本串起数据下载、样本可视化、训练和测试，可以在 CPU 上完整运行。
 
