@@ -1,0 +1,50 @@
+Python 3.12.14 | PyTorch 2.9.1+cpu | torchvision 0.24.1+cpu | matplotlib 3.10.8
+Device: CPU | Threads: 4 | Seed: 42
+CIFAR-10: 50,000 training, 10,000 test samples
+Input: 3 x 32 x 32 | Classes: 10
+Training channel mean: (0.49139973521232605, 0.4821583926677704, 0.44653090834617615) | std: (0.24703224003314972, 0.24348513782024384, 0.26158785820007324)
+MnistCNN(
+  (features): Sequential(
+    (0): Conv2d(3, 16, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+    (1): ReLU()
+    (2): MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)
+    (3): Conv2d(16, 32, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+    (4): ReLU()
+    (5): MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)
+  )
+  (classifier): Sequential(
+    (0): Flatten(start_dim=1, end_dim=-1)
+    (1): Linear(in_features=2048, out_features=128, bias=True)
+    (2): ReLU()
+    (3): Linear(in_features=128, out_features=10, bias=True)
+  )
+)
+Trainable parameters: 268,650
+CrossEntropyLoss | SGD(lr=0.01, momentum=0.9) | Batch sizes: 64/1000
+Epoch 1/3 | Mean training loss: 1.482340 | 37.8 s
+Epoch 2/3 | Mean training loss: 1.057713 | 47.4 s
+Epoch 3/3 | Mean training loss: 0.886382 | 49.2 s
+Test accuracy: 66.78% (6,678/10,000 correct)
+Per-class test recall (correct / true class count):
+  0 airplane: 718/1000 (71.80%)
+  1 automobile: 855/1000 (85.50%)
+  2 bird: 518/1000 (51.80%)
+  3 cat: 382/1000 (38.20%)
+  4 deer: 597/1000 (59.70%)
+  5 dog: 639/1000 (63.90%)
+  6 frog: 885/1000 (88.50%)
+  7 horse: 673/1000 (67.30%)
+  8 ship: 810/1000 (81.00%)
+  9 truck: 601/1000 (60.10%)
+Confusion matrix (rows=true, columns=predicted):
+718 19 68 19 39 7 32 5 74 19
+19 855 7 11 6 5 30 3 27 37
+55 8 518 51 102 100 125 19 18 4
+18 11 65 382 81 236 163 18 19 7
+17 4 81 60 597 52 143 32 14 0
+16 3 48 108 49 639 91 29 14 3
+4 2 21 37 26 13 885 2 8 2
+22 7 45 38 71 98 33 673 9 4
+71 37 14 15 12 7 18 2 810 14
+63 189 7 23 15 13 38 8 43 601
+Saved figures: training_samples.png, training_loss.png, confusion_matrix.png

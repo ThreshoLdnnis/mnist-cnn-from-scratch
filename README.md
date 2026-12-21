@@ -8,6 +8,40 @@
 | ---: | ---: | ---: | ---: | ---: |
 | 60,000 | 10,000 | 206,922 | 3 | **98.77%** |
 
+## 多数据集对照实验
+
+项目以 MNIST 手写数字分类为基线，进一步加入 Fashion-MNIST 服饰分类与 CIFAR-10 彩色物体分类，研究 CNN 在不同图像类别、分辨率及通道数量下的表现。三组实验均使用 SGD（学习率 0.01、动量 0.9）、交叉熵、训练批大小 64、随机种子 42、CPU 4 线程及 3 个 epoch，分别在各自的完整测试集上评估。
+
+| 数据集 | 输入形状 | 训练 / 测试样本 | 参数量 | 第 3 轮 Loss | 测试准确率 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| MNIST | `1 × 28 × 28` | 60,000 / 10,000 | 206,922 | 0.039680 | **98.77%** |
+| [Fashion-MNIST 实验](docs/fashion-mnist.md) | `1 × 28 × 28` | 60,000 / 10,000 | 206,922 | 0.279820 | **89.52%** |
+| [CIFAR-10 实验](docs/cifar10.md) | `3 × 32 × 32` | 50,000 / 10,000 | 268,650 | 0.886382 | **66.78%** |
+
+<img src="assets/dataset_comparison.png" width="850" alt="三组 CNN 实验的训练损失曲线和最终测试准确率对比">
+
+三组数据的平均训练 Loss 均随轮次下降。相同配置下，Fashion-MNIST 正确分类 8,952 张，CIFAR-10 正确分类 6,678 张。CIFAR-10 适配了三个输入通道与更大的展平特征层，每轮包含的训练样本数也有所差异，相关信息在各自的详细报告中完整记录。MNIST 在扩展后的代码上复跑，得到与原实验一致的 Loss、准确率和可视化结果。[MNIST 复跑日志](assets/mnist_rerun.log)
+
+下列两份独立报告包含数据来源、网络结构、复现步骤、三轮训练曲线、真实样本图、十类别混淆矩阵和错误分析。
+
+- [延伸实验一 · Fashion-MNIST 服饰识别](docs/fashion-mnist.md)
+- [延伸实验二 · CIFAR-10 彩色物体识别](docs/cifar10.md)
+
+完成本文第 4 节的环境配置后，可在仓库目录中运行两个扩展实验。
+
+```powershell
+.\.venv\Scripts\python.exe mnist_cnn.py --dataset fashion-mnist
+.\.venv\Scripts\python.exe mnist_cnn.py --dataset cifar10
+```
+
+使用仓库中记录的三组实验日志重绘上方的对照图。
+
+```powershell
+.\.venv\Scripts\python.exe plot_comparison.py
+```
+
+以下章节继续展开原始 MNIST 实验的完整原理、实现及复现过程。
+
 ## 1. 项目背景与目标
 
 手写数字识别是计算机视觉与光学字符识别（OCR）中的典型分类任务。即使表示同一个数字，不同书写者的笔画粗细、倾斜方向、形状与书写习惯也可能存在差异。模型需要从大量带标签的图像中归纳可用于识别的特征，并将这些特征应用到新的手写样本上。
@@ -85,9 +119,11 @@ flowchart TD
 | `main()` | 设置随机种子、加载数据、初始化网络并调度完整实验 |
 | `MnistCNN` | 定义卷积、池化、全连接层及前向传播 |
 | `save_training_samples()` | 抽取 9 张训练图像并保存为可视化网格 |
+| `training_channel_stats()` | 在扩展实验中从训练图像计算各通道的标准化参数 |
 | `train_epoch()` | 完成一轮训练，返回样本加权平均损失 |
 | `save_loss_curve()` | 绘制三轮训练的 Loss 曲线 |
-| `evaluate()` | 逐批预测完整测试集并统计正确数与样本总数 |
+| `evaluate()` | 逐批预测完整测试集，统计正确数与总数，并支持混淆矩阵统计 |
+| `save_confusion_matrix()` | 为 Fashion-MNIST 与 CIFAR-10 输出十分类混淆矩阵 |
 
 完整实现见 [mnist_cnn.py](mnist_cnn.py)。
 
@@ -177,12 +213,13 @@ Invoke-Item .\figures\training_loss.png
 
 MNIST 图像通过 `transforms.ToTensor()` 转换为像素值在 `[0, 1]` 范围内的张量。随后使用均值 0.1307 和标准差 0.3081 做标准化，公式为 `z = (x - 0.1307) / 0.3081`。模型训练和测试都使用同样的变换，使两部分图像输入具有一致的数值尺度。
 
-源码中的主要数据变换如下。
+选择 MNIST 时，`mean` 和 `std` 使用原实验的单通道标准化参数。源码中的主要数据变换如下。
 
 ```python
+mean, std = (MNIST_MEAN,), (MNIST_STD,)
 transform = transforms.Compose([
     transforms.ToTensor(),
-    transforms.Normalize((MNIST_MEAN,), (MNIST_STD,)),
+    transforms.Normalize(mean, std),
 ])
 ```
 
@@ -337,13 +374,13 @@ Loss 和 Accuracy 分别反映模型训练与评估的不同侧面。交叉熵�
 
 ### 7.2 进一步的实验方向
 
-现有结果与代码构成了一套可用于后续比较的 CNN 基线。以下是可以在此基础上开展的实验。
+现有结果与代码构成了一套可用于后续比较的 CNN 基线。两个延伸实验已经加入多数据集测试及十类别混淆矩阵，还可以围绕以下方向继续开展研究。
 
 | 研究方向 | 实验方案 | 对比指标 |
 | --- | --- | --- |
 | 网络结构 | 比较全连接网络、单卷积网络、双卷积 CNN，研究空间特征提取的影响 | 验证准确率、参数量、训练时间 |
 | 优化方法 | 固定网络与数据，分别研究学习率、Batch size、动量或 Adam 的影响 | Loss 曲线、验证准确率、收敛速度 |
-| 错误分析 | 记录真实与预测标签，绘制十类别混淆矩阵并展示误分类图像 | 各类别召回率、误分类分布 |
+| 错误分析 | 在混淆矩阵的基础上进一步展示误分类图像，比较不同模型的易混淆类别 | 各类别召回率、误分类分布 |
 | 鲁棒性 | 在可控的旋转、平移或噪声条件下构造输入，再评估分类效果 | 扰动强度与准确率的关系 |
 | 模型部署 | 保存 `state_dict()`，加载权重并扩展单图预测接口 | 模型大小、单张图片推理耗时 |
 
@@ -354,17 +391,25 @@ Loss 和 Accuracy 分别反映模型训练与评估的不同侧面。交叉熵�
 ```text
 mnist-cnn-from-scratch/
 ├── mnist_cnn.py            # 完整训练与评估入口
+├── plot_comparison.py      # 根据三组实际日志重绘对照图
 ├── README.md               # 项目说明与复现指南
 ├── .gitignore
+├── docs/                   # 两个延伸实验的详细记录
+│   ├── fashion-mnist.md
+│   └── cifar10.md
 ├── assets/                 # 仓库中的实验记录
 │   ├── training_samples.png
 │   ├── training_loss.png
-│   └── training_run.jpg
-├── data/                   # 运行时创建的 MNIST 缓存
-└── figures/                # 运行时生成的可视化
+│   ├── training_run.jpg
+│   ├── mnist_rerun.log
+│   ├── dataset_comparison.png
+│   ├── fashion-mnist/     # 样本图、Loss 曲线、混淆矩阵与日志
+│   └── cifar10/           # 样本图、Loss 曲线、混淆矩阵与日志
+├── data/                   # 运行时创建的三个数据集缓存
+└── figures/                # 运行时生成的可视化（扩展实验使用各自子目录）
 ```
 
-可以通过入口文件的 `SEED`、`EPOCHS`、`TRAIN_BATCH_SIZE`、`LEARNING_RATE` 和 `MOMENTUM` 等常量调整实验设置。运行参数 `--data-dir` 与 `--output-dir` 控制缓存目录和图表输出目录。
+可以通过入口文件的 `SEED`、`EPOCHS`、`TRAIN_BATCH_SIZE`、`LEARNING_RATE` 和 `MOMENTUM` 等常量调整实验设置。运行参数 `--dataset` 支持 `mnist`（默认）、`fashion-mnist` 和 `cifar10`。`--data-dir` 与 `--output-dir` 控制缓存目录和图表输出目录。
 
 ```powershell
 .\.venv\Scripts\python.exe mnist_cnn.py --help
@@ -374,6 +419,8 @@ mnist-cnn-from-scratch/
 
 - CPU 环境配置与框架版本配对。[PyTorch 官方版本说明](https://pytorch.org/get-started/previous-versions/#v291)
 - MNIST 数据加载、目录与类别标签。[Torchvision MNIST API](https://docs.pytorch.org/vision/0.24/generated/torchvision.datasets.MNIST.html)
+- 服饰图像分类数据。[Fashion-MNIST 官方仓库](https://github.com/zalandoresearch/fashion-mnist)
+- RGB 物体图像分类数据。[CIFAR 官方站点](https://www.cs.toronto.edu/~kriz/cifar.html)
 - 卷积参数与特征图尺寸计算。[PyTorch Conv2d](https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d.html)
 - logits、类别标签与损失计算。[PyTorch CrossEntropyLoss](https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html)
 - SGD、学习率和动量的实现。[PyTorch SGD](https://docs.pytorch.org/docs/stable/generated/torch.optim.SGD.html)
