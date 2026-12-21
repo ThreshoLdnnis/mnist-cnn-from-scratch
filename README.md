@@ -378,3 +378,54 @@ mnist-cnn-from-scratch/
 - logits、类别标签与损失计算。[PyTorch CrossEntropyLoss](https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html)
 - SGD、学习率和动量的实现。[PyTorch SGD](https://docs.pytorch.org/docs/stable/generated/torch.optim.SGD.html)
 - 随机种子、版本与跨设备复现条件。[PyTorch Reproducibility](https://docs.pytorch.org/docs/stable/notes/randomness.html)
+
+## 本机现场演示（已配置环境）
+
+以下操作适用于已在本机配置 PyTorch CPU 虚拟环境并缓存 MNIST 数据的演示环境。
+
+### 第一步：打开终端
+
+任选一种方式：
+
+- 在 Windows 开始菜单搜索并打开 **PowerShell**。
+- 在 VS Code 中点击 **终端 → 新建终端**。
+
+### 第二步：进入项目目录
+
+复制以下命令，按回车：
+
+```powershell
+cd "C:\Users\ASUS\Documents\ChatGPT\计算机实践"
+```
+
+### 第三步：运行神经网络
+
+复制下面这一整行命令，按回车：
+
+```powershell
+.\tmp\mnist-env\Scripts\python.exe .\mnist-cnn-from-scratch\mnist_cnn.py --data-dir .\tmp\mnist-run\data --output-dir .\tmp\mnist-run\demo-figures
+```
+
+程序会自动加载数据、打印 CNN 模型结构、训练 3 轮并测试模型。
+
+等待约一分钟，预计会看到以下结果：
+
+```text
+Epoch 1/3 | Mean training loss: 0.224010
+Epoch 2/3 | Mean training loss: 0.055848
+Epoch 3/3 | Mean training loss: 0.039680
+Test accuracy: 98.77% (9,877/10,000 correct)
+```
+
+### 第四步：展示实验图表
+
+训练结束后，在同一个终端输入：
+
+```powershell
+explorer ".\tmp\mnist-run\demo-figures"
+```
+
+系统会打开图表所在的文件夹，里面有两张图片：
+
+- `training_samples.png`：9 张手写数字样本及真实标签。
+- `training_loss.png`：3 轮训练的损失变化曲线。
